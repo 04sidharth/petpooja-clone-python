@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Menu{% endblock %}
+{% block content %}
+<div class="hero-gradient page-hero">
+  <div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div><h1 style="font-size:26px;font-weight:900;color:white;">📖 Menu Management</h1><p style="font-size:13px;color:rgba(255,255,255,0.5);">Items, categories, and availability</p></div>
+    <div style="display:flex;gap:8px;">
+      <button onclick="document.getElementById('newCatModal').style.display='flex'" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:white;border-color:rgba(255,255,255,0.2);">+ Category</button>
+      <button onclick="document.getElementById('newItemModal').style.display='flex'" class="btn btn-primary">+ Add Item</button>
+    </div>
+  </div>
+</div>
+<div class="page">
+  <div class="glass-card" style="overflow:hidden;padding:0;">
+    <table class="data-table">
+      <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Tax</th><th>Type</th><th>Available</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td style="font-weight:700;">{{ item.name }}</td>
+          <td><span class="badge badge-blue">{{ item.category.name }}</span></td>
+          <td style="font-weight:800;">₹{{ '{:,.0f}'.format(item.base_price) }}</td>
+          <td>{{ item.tax_rate }}%</td>
+          <td>
+            {% if item.food_type.value == 'VEG' %}<span style="color:#16a34a;font-weight:700;">▲ VEG</span>
+            {% elif item.food_type.value == 'NONVEG' %}<span style="color:#dc2626;font-weight:700;">▲ NON-VEG</span>
+            {% else %}<span style="color:#f59e0b;font-weight:700;">▲ {{ item.food_type.value }}</span>{% endif %}
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('menu.toggle_item', item_id=item.id) }}" style="display:inline;">
+              <button type="submit" style="background:none;border:none;cursor:pointer;font-size:13px;font-weight:700;color:{{ '#16a34a' if item.available else '#6b7280' }};">
+                {{ '✅ Yes' if item.available else '❌ No' }}
+              </button>
+            </form>
+          </td>
+          <td><span style="font-size:12px;color:#9ca3af;">Edit</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:#9ca3af;">No menu items yet. Add your first item!</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New Category Modal -->
+<div id="newCatModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:340px;padding:24px;border-radius:20px;">
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:16px;">New Category</h3>
+    <form method="POST" action="{{ url_for('menu.new_category') }}">
+      <label class="form-label">Name</label>
+      <input class="form-input" name="name" required placeholder="Starters, Mains, Beverages…" style="margin-bottom:16px;"/>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="document.getElementById('newCatModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- New Item Modal -->
+<div id="newItemModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:420px;padding:28px;border-radius:20px;">
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:18px;">New Menu Item</h3>
+    <form method="POST" action="{{ url_for('menu.new_item') }}" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="grid-column:span 2;"><label class="form-label">Item Name *</label><input class="form-input" name="name" required placeholder="Paneer Butter Masala"/></div>
+      <div style="grid-column:span 2;"><label class="form-label">Description</label><input class="form-input" name="description" placeholder="Short description…"/></div>
+      <div>
+        <label class="form-label">Category *</label>
+        <select class="form-input" name="category_id" required>
+          {% for cat in categories %}<option value="{{ cat.id }}">{{ cat.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label class="form-label">Food Type</label>
+        <select class="form-input" name="food_type">
+          {% for ft in food_types %}<option value="{{ ft }}">{{ ft }}</option>{% endfor %}
+        </select>
+      </div>
+      <div><label class="form-label">Base Price (₹) *</label><input class="form-input" type="number" step="0.01" name="base_price" required placeholder="250"/></div>
+      <div><label class="form-label">Tax Rate (%)</label><input class="form-input" type="number" step="0.01" name="tax_rate" value="5" placeholder="5"/></div>
+      <div style="grid-column:span 2;display:flex;gap:8px;margin-top:4px;">
+        <button type="button" onclick="document.getElementById('newItemModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Add to Menu →</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

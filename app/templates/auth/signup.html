@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Create Account — Restaurant CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body style="margin:0;font-family:'Inter',sans-serif;">
+<div style="min-height:100vh;display:flex;position:relative;overflow:hidden;">
+  <div style="position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1920&q=90');background-size:cover;background-position:center;"></div>
+  <div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(26,26,46,0.93),rgba(74,25,66,0.88),rgba(124,45,18,0.82));"></div>
+
+  <!-- Left panel -->
+  <div style="position:relative;z-index:10;display:none;flex-direction:column;justify-content:space-between;padding:48px;width:42%;" class="lg-flex">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;">🍽️</div>
+      <div>
+        <p style="font-size:17px;font-weight:800;color:white;">Restaurant CRM</p>
+        <p style="font-size:10px;color:#fda54a;text-transform:uppercase;letter-spacing:0.2em;">Python Edition</p>
+      </div>
+    </div>
+    <div>
+      <h1 style="font-size:44px;font-weight:900;color:white;line-height:1.1;">Start serving customers<br/><span style="background:linear-gradient(135deg,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">smarter today.</span></h1>
+      <p style="margin-top:16px;color:rgba(255,255,255,0.55);line-height:1.7;">Join restaurants managing everything from one powerful dashboard.</p>
+      <div style="margin-top:24px;display:flex;flex-direction:column;gap:12px;">
+        {% for icon, title, desc in [('🍽️','Orders & POS','Fast billing and order management'),('📊','Analytics','Revenue, GST, and item reports'),('👥','CRM','Customer loyalty and history')] %}
+        <div style="display:flex;align-items:center;gap:14px;border-radius:14px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.06);padding:14px 16px;backdrop-filter:blur(8px);">
+          <span style="font-size:26px;">{{icon}}</span>
+          <div><p style="font-size:13px;font-weight:700;color:white;">{{title}}</p><p style="font-size:11px;color:rgba(255,255,255,0.45);">{{desc}}</p></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <p style="color:rgba(255,255,255,0.25);font-size:12px;">Free to start · No credit card required</p>
+  </div>
+
+  <!-- Right form -->
+  <div style="position:relative;z-index:10;display:flex;align-items:center;justify-content:center;flex:1;padding:24px;">
+    <div class="glass-card" style="width:100%;max-width:520px;padding:32px;border-radius:24px;">
+      <div style="margin-bottom:24px;">
+        <h2 style="font-size:24px;font-weight:900;color:#111827;">Create your restaurant 🚀</h2>
+        <p style="font-size:13px;color:#6b7280;margin-top:4px;">Get started in under 2 minutes</p>
+      </div>
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for cat, msg in messages %}<div class="flash flash-{{cat}}" style="margin-bottom:12px;">{{msg}}</div>{% endfor %}{% endif %}{% endwith %}
+      <form method="POST" action="{{ url_for('auth.signup') }}" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div style="grid-column:span 2;">
+          <label class="form-label">Restaurant name *</label>
+          <input class="form-input" type="text" name="restaurant_name" required placeholder="Spice Garden"/>
+        </div>
+        <div>
+          <label class="form-label">Your name *</label>
+          <input class="form-input" type="text" name="owner_name" required placeholder="Rahul Sharma"/>
+        </div>
+        <div>
+          <label class="form-label">Email *</label>
+          <input class="form-input" type="email" name="email" required placeholder="rahul@restaurant.com"/>
+        </div>
+        <div>
+          <label class="form-label">Phone</label>
+          <input class="form-input" type="tel" name="phone" placeholder="98765 43210"/>
+        </div>
+        <div>
+          <label class="form-label">Password *</label>
+          <input class="form-input" type="password" name="password" required minlength="8" placeholder="Min 8 characters"/>
+        </div>
+        <div>
+          <label class="form-label">GST Number</label>
+          <input class="form-input" type="text" name="gst_number" placeholder="27XXXXX (optional)"/>
+        </div>
+        <div>
+          <label class="form-label">City</label>
+          <input class="form-input" type="text" name="city" placeholder="Mumbai"/>
+        </div>
+        <div style="grid-column:span 2;margin-top:4px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;font-size:14px;">
+            Create restaurant account →
+          </button>
+        </div>
+        <p style="grid-column:span 2;text-align:center;font-size:13px;color:#6b7280;">
+          Already have an account? <a href="{{ url_for('auth.login') }}" style="color:#f97316;font-weight:600;text-decoration:none;">Sign in</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</div>
+<style>@media(min-width:1024px){.lg-flex{display:flex!important;}}</style>
+</body>
+</html>

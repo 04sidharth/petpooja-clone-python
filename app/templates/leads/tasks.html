@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Tasks{% endblock %}
+{% block content %}
+<div class="hero-gradient page-hero">
+  <div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+    <div>
+      <h1 style="font-size:26px;font-weight:900;color:white;">✅ Task Manager</h1>
+      <p style="font-size:13px;color:rgba(255,255,255,0.5);">{{ overdue }} overdue · {{ tasks|length }} total</p>
+    </div>
+    <button onclick="document.getElementById('newTaskModal').style.display='flex'" class="btn btn-primary">+ New Task</button>
+  </div>
+</div>
+<div class="page" style="max-width:760px;">
+  {% if tasks %}
+  <div style="display:flex;flex-direction:column;gap:8px;">
+    {% for task in tasks %}
+    {% set overdue_task = task.is_overdue %}
+    <div class="glass-card" style="padding:14px 16px;display:flex;align-items:center;gap:12px;{{ 'border:1.5px solid #fca5a5;' if overdue_task else '' }}">
+      <form method="POST" action="{{ url_for('leads.complete_task', task_id=task.id) }}" style="flex-shrink:0;">
+        <button type="submit" style="width:24px;height:24px;border-radius:50%;border:2px solid {{ '#22c55e' if task.status.value == 'DONE' else '#d1d5db' }};background:{{ '#22c55e' if task.status.value == 'DONE' else 'white' }};cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:white;">
+          {{ '✓' if task.status.value == 'DONE' else '' }}
+        </button>
+      </form>
+      <div style="flex:1;min-width:0;">
+        <p style="font-size:14px;font-weight:700;color:#111827;{{ 'text-decoration:line-through;color:#9ca3af;' if task.status.value == 'DONE' else '' }}">{{ task.title }}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">
+          {% set p = task.priority.value %}
+          <span class="badge {{ 'badge-red' if p == 'URGENT' else 'badge-amber' if p == 'HIGH' else 'badge-blue' if p == 'MEDIUM' else 'badge-gray' }}">{{ p }}</span>
+          {% if task.due_date %}
+          <span style="display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:{{ '#dc2626' if overdue_task else '#6b7280' }};">
+            📅 {{ task.due_date.strftime('%d %b %Y') }}{{ ' — OVERDUE' if overdue_task else '' }}
+          </span>
+          {% endif %}
+          {% if task.lead %}<span style="background:#ede9fe;color:#7c3aed;border-radius:9999px;padding:2px 8px;font-size:11px;font-weight:700;">🎯 {{ task.lead.name }}</span>{% endif %}
+        </div>
+      </div>
+      <span class="badge {{ 'badge-green' if task.status.value == 'DONE' else 'badge-amber' if task.status.value == 'IN_PROGRESS' else 'badge-gray' }}">{{ task.status.value.replace('_',' ') }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:80px;color:#9ca3af;">
+    <div class="float" style="font-size:52px;margin-bottom:16px;">✅</div>
+    <p style="font-size:16px;font-weight:700;color:#6b7280;">No tasks yet</p>
+    <p style="font-size:13px;margin-top:6px;">Create follow-up tasks to stay on top of leads</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- New Task Modal -->
+<div id="newTaskModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:400px;padding:28px;border-radius:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+      <h3 style="font-size:17px;font-weight:800;">New Task ✅</h3>
+      <button onclick="document.getElementById('newTaskModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:#9ca3af;">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('leads.new_task') }}" style="display:flex;flex-direction:column;gap:12px;">
+      <div><label class="form-label">Title *</label><input class="form-input" name="title" required placeholder="Follow up with Rahul…"/></div>
+      <div><label class="form-label">Notes</label><textarea class="form-input" name="description" rows="2" style="resize:none;" placeholder="Additional details…"></textarea></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><label class="form-label">Due Date</label><input class="form-input" type="date" name="due_date"/></div>
+        <div><label class="form-label">Priority</label>
+          <select class="form-input" name="priority">
+            {% for p in priorities %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" onclick="document.getElementById('newTaskModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Create Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

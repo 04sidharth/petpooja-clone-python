@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Restaurant CRM{% endblock %}
+{% block content %}
+
+<!-- Hero Banner -->
+<div class="hero-gradient page-hero">
+  <div style="position:relative;z-index:1;">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;">
+      <div>
+        <p style="font-size:13px;font-weight:600;color:#fda54a;letter-spacing:0.08em;">{{ current_user.restaurant.name if current_user.restaurant else 'My Restaurant' }}</p>
+        <h1 style="font-size:32px;font-weight:900;color:white;margin-top:4px;">
+          Good {{ 'morning' if now.hour < 12 else 'afternoon' if now.hour < 17 else 'evening' }}, {{ current_user.name.split()[0] }} 👋
+        </h1>
+        <p style="font-size:13px;color:rgba(255,255,255,0.5);margin-top:6px;">{{ now.strftime('%A, %d %B %Y') }}</p>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <a href="{{ url_for('pos.index') }}" class="btn btn-primary">🍽️ New Order</a>
+        <a href="{{ url_for('reports.index') }}" style="display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:white;font-size:13px;font-weight:700;text-decoration:none;backdrop-filter:blur(8px);">📊 Reports</a>
+      </div>
+    </div>
+
+    <!-- Blob decorations -->
+    <div style="position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,0.25),transparent);pointer-events:none;"></div>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="page" style="padding-top:24px;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px;" class="stagger-children">
+
+    {% for icon, label, value, sub, grad, glow in [
+      ('💰', "Today's Revenue", '₹{:,.0f}'.format(today_revenue), '{} orders completed'.format(today_orders), 'gradient-green', 'rgba(5,150,105,0.25)'),
+      ('🛒', 'Active Orders', today_orders|string, 'In progress right now', 'gradient-blue', 'rgba(59,130,246,0.25)'),
+      ('🪑', 'Tables in Use', occupied_tables|string, 'Occupied or billing', 'gradient-violet', 'rgba(124,58,237,0.25)'),
+      ('📦', 'Low Stock', low_stock|string, 'Below minimum threshold', 'gradient-amber', 'rgba(245,158,11,0.25)'),
+    ] %}
+    <div class="glass-card" style="padding:20px;transition:transform 0.2s,box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 12px 36px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+        <div>
+          <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6b7280;">{{ label }}</p>
+          <p style="font-size:28px;font-weight:900;color:#111827;margin-top:6px;">{{ value }}</p>
+          <p style="font-size:12px;color:#9ca3af;margin-top:4px;">{{ sub }}</p>
+        </div>
+        <div class="{{ grad }}" style="width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 16px {{ glow }};">
+          {{ icon }}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+
+    <!-- Recent Orders -->
+    <div class="glass-card" style="padding:0;overflow:hidden;">
+      <div style="padding:16px 20px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;justify-content:space-between;">
+        <h2 style="font-size:15px;font-weight:800;color:#111827;">📋 Recent Orders</h2>
+        <a href="{{ url_for('orders.index') }}" style="font-size:12px;font-weight:600;color:#f97316;text-decoration:none;">View all →</a>
+      </div>
+      {% if recent_orders %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order</th><th>Type</th><th>Total</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in recent_orders %}
+          <tr>
+            <td style="font-weight:700;">#{{ o.order_number }}</td>
+            <td><span class="badge badge-blue">{{ o.type.value.replace('_','-') }}</span></td>
+            <td style="font-weight:700;">₹{{ '{:,.0f}'.format(o.total) }}</td>
+            <td>
+              {% if o.status.value == 'COMPLETED' %}<span class="badge badge-green">✓ Done</span>
+              {% elif o.status.value == 'CANCELLED' %}<span class="badge badge-red">✕ Cancelled</span>
+              {% else %}<span class="badge badge-amber">{{ o.status.value }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:40px;text-align:center;color:#9ca3af;">
+        <div class="float" style="font-size:40px;margin-bottom:10px;">📭</div>
+        <p style="font-weight:600;">No orders yet today</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Top Customers -->
+    <div class="glass-card" style="padding:0;overflow:hidden;">
+      <div style="padding:16px 20px;border-bottom:1px solid #f3f4f6;display:flex;align-items:center;justify-content:space-between;">
+        <h2 style="font-size:15px;font-weight:800;color:#111827;">👑 Top Customers</h2>
+        <a href="{{ url_for('customers.index') }}" style="font-size:12px;font-weight:600;color:#f97316;text-decoration:none;">View all →</a>
+      </div>
+      {% if top_customers %}
+      <table class="data-table">
+        <thead><tr><th>Customer</th><th>Tier</th><th>Spend</th></tr></thead>
+        <tbody>
+          {% for c in top_customers %}
+          {% set tier = c.tier %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#f97316,#e11d48);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:white;">
+                  {{ (c.name or c.phone)[0].upper() }}
+                </div>
+                <div>
+                  <p style="font-weight:700;font-size:13px;">{{ c.name or '—' }}</p>
+                  <p style="font-size:11px;color:#9ca3af;">{{ c.phone }}</p>
+                </div>
+              </div>
+            </td>
+            <td><span style="font-size:14px;">{{ tier[0] }}</span> <span style="font-size:11px;font-weight:700;color:{{ tier[2] }};">{{ tier[1] }}</span></td>
+            <td style="font-weight:700;">₹{{ '{:,.0f}'.format(c.total_spend) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="padding:40px;text-align:center;color:#9ca3af;">
+        <div class="float" style="font-size:40px;margin-bottom:10px;">👥</div>
+        <p style="font-weight:600;">No customers yet</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Quick Access -->
+  <div class="glass-card" style="padding:20px;margin-top:24px;">
+    <h2 style="font-size:15px;font-weight:800;color:#111827;margin-bottom:16px;">⚡ Quick Access</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;">
+      {% for emoji, label, url in [
+        ('🍽️','POS',url_for('pos.index')),('🪑','Tables',url_for('tables.index')),
+        ('📋','Orders',url_for('orders.index')),('📖','Menu',url_for('menu.index')),
+        ('👥','Customers',url_for('customers.index')),('📦','Inventory',url_for('inventory.index')),
+        ('📊','Reports',url_for('reports.index')),('🎯','Leads',url_for('leads.index')),
+      ] %}
+      <a href="{{ url }}" style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border-radius:12px;background:white;border:1.5px solid #f3f4f6;text-decoration:none;transition:all 0.15s;" onmouseover="this.style.borderColor='#f97316';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='#f3f4f6';this.style.transform=''">
+        <span style="font-size:24px;">{{ emoji }}</span>
+        <span style="font-size:11px;font-weight:700;color:#374151;">{{ label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  const now = new Date();
+</script>
+{% endblock %}

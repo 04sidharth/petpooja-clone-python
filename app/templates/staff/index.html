@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<div class="hero-gradient page-hero">
+  <div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+    <div><h1 style="font-size:26px;font-weight:900;color:white;">👨‍💼 Staff Management</h1><p style="font-size:13px;color:rgba(255,255,255,0.5);">Manage your team, roles, and access</p></div>
+    <button onclick="document.getElementById('newStaffModal').style.display='flex'" class="btn btn-primary">+ Add Staff</button>
+  </div>
+</div>
+<div class="page">
+  <div class="glass-card" style="overflow:hidden;padding:0;">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in staff %}
+        <tr style="{{ 'opacity:0.5;' if not u.active else '' }}">
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#f97316,#e11d48);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:white;">{{ u.name[0].upper() }}</div>
+              <span style="font-weight:700;">{{ u.name }}</span>
+            </div>
+          </td>
+          <td style="color:#6b7280;font-size:13px;">{{ u.email }}</td>
+          <td style="color:#6b7280;font-size:13px;">{{ u.phone or '—' }}</td>
+          <td>
+            {% set role_colors = {'OWNER':'badge-violet','MANAGER':'badge-blue','CASHIER':'badge-amber','WAITER':'badge-green','KITCHEN':'badge-red'} %}
+            <span class="badge {{ role_colors.get(u.role.value, 'badge-gray') }}">{{ u.role.value }}</span>
+          </td>
+          <td>
+            <span class="badge {{ 'badge-green' if u.active else 'badge-gray' }}">{{ '● Active' if u.active else '○ Inactive' }}</span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button onclick="openReset('{{ u.id }}')" class="btn btn-outline" style="font-size:11px;padding:4px 10px;">Reset PW</button>
+              {% if u.id != current_user.id %}
+              <form method="POST" action="{{ url_for('staff.toggle', user_id=u.id) }}" style="display:inline;">
+                <button type="submit" class="btn btn-ghost" style="font-size:11px;padding:4px 10px;color:{{ '#dc2626' if u.active else '#16a34a' }};">{{ 'Deactivate' if u.active else 'Activate' }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New Staff Modal -->
+<div id="newStaffModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:420px;padding:28px;border-radius:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+      <h3 style="font-size:17px;font-weight:800;">Add Staff Member</h3>
+      <button onclick="document.getElementById('newStaffModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:#9ca3af;">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('staff.new_staff') }}" style="display:flex;flex-direction:column;gap:12px;">
+      <div><label class="form-label">Full Name *</label><input class="form-input" name="name" required placeholder="Rahul Sharma"/></div>
+      <div><label class="form-label">Email *</label><input class="form-input" type="email" name="email" required placeholder="rahul@restaurant.com"/></div>
+      <div><label class="form-label">Phone</label><input class="form-input" type="tel" name="phone" placeholder="98765 43210"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label class="form-label">Role</label>
+          <select class="form-input" name="role">
+            {% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+          </select>
+        </div>
+        <div><label class="form-label">Password *</label><input class="form-input" type="password" name="password" required minlength="6" placeholder="Min 6 chars"/></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" onclick="document.getElementById('newStaffModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Add Member</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div id="resetPwModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:340px;padding:24px;border-radius:20px;">
+    <h3 style="font-size:16px;font-weight:800;margin-bottom:14px;">Reset Password</h3>
+    <form id="resetPwForm" method="POST" style="display:flex;flex-direction:column;gap:10px;">
+      <input class="form-input" type="password" name="password" required minlength="6" placeholder="New password (min 6 chars)"/>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="document.getElementById('resetPwModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Reset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openReset(userId) {
+  document.getElementById('resetPwForm').action = '/staff/' + userId + '/reset-password';
+  document.getElementById('resetPwModal').style.display = 'flex';
+}
+</script>
+{% endblock %}

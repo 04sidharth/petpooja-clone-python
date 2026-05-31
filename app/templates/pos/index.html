@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}POS{% endblock %}
+{% block content %}
+<div class="pos-layout">
+  <!-- Category sidebar -->
+  <div class="pos-sidebar">
+    <div style="padding:8px;border-bottom:1px solid #f3f4f6;text-align:center;font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;">Category</div>
+    <button class="pos-cat-btn active" onclick="filterCat(null,this)">All Items</button>
+    {% for cat in categories %}
+    <button class="pos-cat-btn" onclick="filterCat('{{ cat.id }}',this)">{{ cat.name }}</button>
+    {% endfor %}
+  </div>
+
+  <!-- Menu items -->
+  <div class="pos-items">
+    <div style="display:flex;align-items:center;gap:8px;background:white;border-radius:10px;padding:8px 14px;margin-bottom:12px;border:1.5px solid #f3f4f6;">
+      <span>🔍</span>
+      <input id="searchInput" placeholder="Search items…" oninput="searchItems()" style="flex:1;border:none;outline:none;font-size:13px;font-family:inherit;"/>
+    </div>
+    <div class="pos-item-grid" id="itemGrid">
+      {% for item in all_items %}
+      <div class="pos-item-card" data-cat="{{ item.category_id }}" data-name="{{ item.name.lower() }}" onclick="addItem('{{ item.id }}','{{ item.name|replace("'","") }}',{{ item.base_price }})">
+        <div style="position:absolute;top:8px;right:8px;">
+          {% if item.food_type.value == 'VEG' %}<span style="font-size:10px;border:2px solid #16a34a;border-radius:3px;padding:1px 3px;color:#16a34a;">▲</span>
+          {% else %}<span style="font-size:10px;border:2px solid #dc2626;border-radius:3px;padding:1px 3px;color:#dc2626;">▲</span>{% endif %}
+        </div>
+        <p style="font-size:13px;font-weight:700;color:#111827;padding-right:20px;line-height:1.3;">{{ item.name }}</p>
+        <p style="font-size:14px;font-weight:900;color:#111827;margin-top:8px;">₹{{ '{:,.0f}'.format(item.base_price) }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Cart panel -->
+  <div class="pos-cart">
+    <!-- Order type tabs -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #f3f4f6;">
+      {% for val, label in [('DINE_IN','Dine In'),('DELIVERY','Delivery'),('TAKEAWAY','Pick Up')] %}
+      <button onclick="setOrderType('{{ val }}',this)" class="order-type-btn" data-val="{{ val }}"
+        style="padding:14px 4px;font-size:11px;font-weight:800;text-transform:uppercase;border:none;cursor:pointer;transition:all 0.15s;{{ 'background:#dc2626;color:white;' if loop.first else 'background:white;color:#6b7280;' }}">
+        {{ label }}
+      </button>
+      {% endfor %}
+    </div>
+    <!-- Table selector -->
+    <div style="padding:8px 12px;background:#f9fafb;border-bottom:1px solid #f3f4f6;" id="tableRow">
+      <select id="tableSelect" class="form-input" style="padding:6px 10px;font-size:12px;" onchange="document.getElementById('tableIdInput').value=this.value">
+        <option value="">Select table…</option>
+        {% for sec in sections %}{% for t in sec.tables %}
+        <option value="{{ t.id }}">{{ sec.name }} — {{ t.name }}</option>
+        {% endfor %}{% endfor %}
+      </select>
+    </div>
+    <!-- Column headers -->
+    <div style="display:grid;grid-template-columns:20px 1fr 80px 60px;gap:4px;padding:8px 12px;background:#f9fafb;border-bottom:1px solid #f3f4f6;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#6b7280;">
+      <span></span><span>ITEMS</span><span style="text-align:center;">QTY</span><span style="text-align:right;">PRICE</span>
+    </div>
+    <!-- Cart items -->
+    <div id="cartItems" style="flex:1;overflow-y:auto;"></div>
+    <div id="emptyCart" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#9ca3af;padding:32px;">
+      <span style="font-size:36px;margin-bottom:8px;">🛒</span>
+      <p style="font-size:13px;font-weight:600;">Add items from the menu</p>
+    </div>
+    <!-- Totals + actions -->
+    <div style="border-top:1px solid #f3f4f6;background:#f9fafb;">
+      <div style="padding:12px 16px;font-size:13px;display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;justify-content:space-between;color:#6b7280;"><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
+        <div style="display:flex;justify-content:space-between;color:#6b7280;"><span>Tax (5%)</span><span id="cartTax">₹0</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:900;border-top:1px solid #e5e7eb;padding-top:8px;margin-top:2px;"><span>Total</span><span id="cartTotal">₹0</span></div>
+      </div>
+      <form id="orderForm" method="POST" action="{{ url_for('pos.create_order') }}">
+        <input type="hidden" name="order_type" id="orderTypeInput" value="DINE_IN"/>
+        <input type="hidden" name="table_id" id="tableIdInput" value=""/>
+        <div id="hiddenItems"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;border-top:1px solid #f3f4f6;">
+          <button type="button" style="padding:14px;font-size:11px;font-weight:800;text-transform:uppercase;background:#f59e0b;color:white;border:none;cursor:pointer;" onclick="alert('KOT sent!')">KOT</button>
+          <button type="submit" id="createBtn" disabled style="padding:14px;font-size:11px;font-weight:800;text-transform:uppercase;background:#dc2626;color:white;border:none;cursor:pointer;opacity:0.5;">Create Order</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let cart={};
+function setOrderType(val,btn){document.querySelectorAll('.order-type-btn').forEach(b=>{b.style.background='white';b.style.color='#6b7280';});btn.style.background='#dc2626';btn.style.color='white';document.getElementById('orderTypeInput').value=val;document.getElementById('tableRow').style.display=val==='DINE_IN'?'block':'none';}
+function filterCat(catId,btn){document.querySelectorAll('.pos-cat-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.pos-item-card').forEach(c=>{c.style.display=(!catId||c.dataset.cat===catId)?'':'none';});}
+function searchItems(){const q=document.getElementById('searchInput').value.toLowerCase();document.querySelectorAll('.pos-item-card').forEach(c=>{c.style.display=c.dataset.name.includes(q)?'':'none';});}
+function addItem(id,name,price){if(cart[id])cart[id].qty++;else cart[id]={name,price:parseFloat(price),qty:1};renderCart();}
+function updateQty(id,d){if(!cart[id])return;cart[id].qty+=d;if(cart[id].qty<=0)delete cart[id];renderCart();}
+function renderCart(){const ids=Object.keys(cart);const empty=document.getElementById('emptyCart');const items=document.getElementById('cartItems');const btn=document.getElementById('createBtn');if(!ids.length){empty.style.display='flex';items.innerHTML='';btn.disabled=true;btn.style.opacity=0.5;['cartSubtotal','cartTax','cartTotal'].forEach(id=>document.getElementById(id).textContent='₹0');document.getElementById('hiddenItems').innerHTML='';return;}empty.style.display='none';btn.disabled=false;btn.style.opacity=1;let sub=0,html='',hidden='';ids.forEach(id=>{const{name,price,qty}=cart[id];const line=price*qty;sub+=line;html+=`<div style="display:grid;grid-template-columns:20px 1fr 80px 60px;gap:4px;align-items:center;padding:8px 12px;border-bottom:1px solid #f9fafb;"><button onclick="updateQty('${id}',-10)" style="width:18px;height:18px;border-radius:50%;background:#fee2e2;color:#dc2626;border:none;cursor:pointer;font-size:11px;font-weight:900;">×</button><span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</span><div style="display:flex;align-items:center;justify-content:center;gap:4px;"><button onclick="updateQty('${id}',-1)" style="width:20px;height:20px;border-radius:50%;border:1px solid #e5e7eb;background:white;cursor:pointer;">−</button><span style="font-size:12px;font-weight:800;width:16px;text-align:center;">${qty}</span><button onclick="updateQty('${id}',1)" style="width:20px;height:20px;border-radius:50%;border:1px solid #e5e7eb;background:white;cursor:pointer;">+</button></div><span style="text-align:right;font-size:12px;font-weight:800;">₹${line.toFixed(0)}</span></div>`;hidden+=`<input type="hidden" name="item_id" value="${id}"/><input type="hidden" name="qty" value="${qty}"/>`;});items.innerHTML=html;document.getElementById('hiddenItems').innerHTML=hidden;const tax=sub*0.05;document.getElementById('cartSubtotal').textContent='₹'+sub.toFixed(0);document.getElementById('cartTax').textContent='₹'+tax.toFixed(0);document.getElementById('cartTotal').textContent='₹'+(sub+tax).toFixed(0);}
+</script>
+{% endblock %}

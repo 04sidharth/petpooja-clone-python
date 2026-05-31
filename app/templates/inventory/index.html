@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="hero-gradient page-hero">
+  <div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div><h1 style="font-size:26px;font-weight:900;color:white;">📦 Inventory</h1><p style="font-size:13px;color:rgba(255,255,255,0.5);">Stock tracking and management</p></div>
+    <button onclick="document.getElementById('newItemModal').style.display='flex'" class="btn btn-primary">+ New Stock Item</button>
+  </div>
+</div>
+<div class="page">
+  <div class="glass-card" style="overflow:hidden;padding:0;">
+    {% if items %}
+    <table class="data-table">
+      <thead><tr><th>Item</th><th>Unit</th><th>Stock Level</th><th style="text-align:right;">Min Qty</th><th style="text-align:right;">Cost/Unit</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        {% set s = item.status_info %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:8px;height:8px;border-radius:50%;background:{{ '#ef4444' if s[2]=='red' else '#f59e0b' if s[2]=='amber' else '#eab308' if s[2]=='yellow' else '#22c55e' }};flex-shrink:0;"></div>
+              <span style="font-weight:700;">{{ item.name }}</span>
+            </div>
+          </td>
+          <td style="color:#6b7280;font-size:12px;">{{ item.unit }}</td>
+          <td style="min-width:160px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="progress-bar" style="flex:1;">
+                <div class="progress-fill" style="width:{{ item.stock_pct }}%;background:{{ '#ef4444' if s[2]=='red' else '#f59e0b' if s[2]=='amber' else '#eab308' if s[2]=='yellow' else '#22c55e' }};"></div>
+              </div>
+              <span style="font-size:12px;font-weight:700;width:40px;text-align:right;color:{{ '#ef4444' if s[2]=='red' else '#f59e0b' if s[2]=='amber' else '#374151' }};">{{ '{:.1f}'.format(item.current_qty) }}</span>
+            </div>
+          </td>
+          <td style="text-align:right;font-size:13px;color:#6b7280;">{{ '{:.1f}'.format(item.min_qty) }}</td>
+          <td style="text-align:right;font-size:13px;">₹{{ '{:.2f}'.format(item.cost_per_unit) }}</td>
+          <td>
+            <span style="display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:3px 10px;font-size:11px;font-weight:700;background:{{ '#fee2e2' if s[2]=='red' else '#fef3c7' if s[2] in ['amber','yellow'] else '#dcfce7' }};color:{{ '#dc2626' if s[2]=='red' else '#d97706' if s[2] in ['amber','yellow'] else '#16a34a' }};">
+              {{ s[0] }} {{ s[1] }}
+            </span>
+          </td>
+          <td>
+            <button onclick="document.getElementById('adj-{{ item.id }}').style.display='flex'" class="btn btn-outline" style="font-size:11px;padding:4px 10px;">+ Stock</button>
+            <!-- Adjust modal (per item, hidden) -->
+            <div id="adj-{{ item.id }}" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+              <div class="glass-card" style="padding:24px;border-radius:20px;width:300px;">
+                <h3 style="font-size:16px;font-weight:800;margin-bottom:12px;">Adjust — {{ item.name }}</h3>
+                <form method="POST" action="{{ url_for('inventory.adjust', item_id=item.id) }}">
+                  <label class="form-label">Change qty (+ to add, − to remove)</label>
+                  <input class="form-input" type="number" step="0.001" name="qty" required placeholder="+10 or -5" style="margin-bottom:12px;"/>
+                  <div style="display:flex;gap:8px;">
+                    <button type="button" onclick="document.getElementById('adj-{{ item.id }}').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Update</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="padding:60px;text-align:center;color:#9ca3af;">
+      <div class="float" style="font-size:48px;margin-bottom:12px;">📦</div>
+      <p style="font-size:16px;font-weight:700;color:#6b7280;">No stock items yet</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- New stock item modal -->
+<div id="newItemModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:400px;padding:28px;border-radius:20px;">
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:18px;">New Stock Item</h3>
+    <form method="POST" action="{{ url_for('inventory.new_item') }}" style="display:flex;flex-direction:column;gap:12px;">
+      <div><label class="form-label">Name *</label><input class="form-input" name="name" required placeholder="Chicken, Paneer, Rice…"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div><label class="form-label">Unit</label>
+          <select class="form-input" name="unit">
+            {% for u in ['KG','GRAM','LITRE','ML','PIECE','DOZEN','PACKET'] %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+          </select>
+        </div>
+        <div><label class="form-label">Cost/unit (₹)</label><input class="form-input" type="number" step="0.01" name="cost_per_unit" value="0"/></div>
+        <div><label class="form-label">Opening Qty</label><input class="form-input" type="number" step="0.001" name="current_qty" value="0"/></div>
+        <div><label class="form-label">Min Qty (alert)</label><input class="form-input" type="number" step="0.001" name="min_qty" value="0"/></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" onclick="document.getElementById('newItemModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Add Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

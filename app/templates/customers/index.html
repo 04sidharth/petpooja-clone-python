@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<div class="hero-gradient page-hero">
+  <div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+    <div>
+      <h1 style="font-size:26px;font-weight:900;color:white;">👥 Customers</h1>
+      <p style="font-size:13px;color:rgba(255,255,255,0.5);">CRM — loyalty, spend, and history</p>
+    </div>
+    <button onclick="document.getElementById('newCustModal').style.display='flex'" class="btn btn-primary">+ New Customer</button>
+  </div>
+</div>
+<div class="page">
+  <!-- Search -->
+  <form method="GET" style="margin-bottom:16px;">
+    <div style="display:flex;align-items:center;gap:10px;background:white;border-radius:12px;padding:10px 16px;border:1.5px solid #f3f4f6;max-width:440px;">
+      <span style="font-size:16px;">🔍</span>
+      <input name="q" value="{{ search }}" placeholder="Search by phone, name or email…" style="flex:1;border:none;outline:none;font-size:14px;font-family:inherit;"/>
+    </div>
+  </form>
+
+  <div class="glass-card" style="overflow:hidden;padding:0;">
+    {% if customers %}
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Spend</th><th>Tier</th><th>Points</th><th>Last Visit</th></tr>
+        </thead>
+        <tbody>
+          {% for c in customers %}
+          {% set tier = c.tier %}
+          <tr style="cursor:pointer;" onclick="">
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#f97316,#e11d48);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:white;">
+                  {{ (c.name or c.phone)[0].upper() }}
+                </div>
+                <span style="font-weight:700;">{{ c.name or '—' }}</span>
+              </div>
+            </td>
+            <td style="color:#6b7280;">{{ c.phone }}</td>
+            <td style="text-align:center;font-weight:700;">{{ c.total_orders }}</td>
+            <td style="font-weight:800;">₹{{ '{:,.0f}'.format(c.total_spend) }}</td>
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:5px;border-radius:9999px;padding:3px 10px;font-size:11px;font-weight:800;background:rgba(0,0,0,0.05);color:{{ tier[2] }};">
+                {{ tier[0] }} {{ tier[1] }}
+              </span>
+            </td>
+            <td>
+              <span style="background:#ede9fe;color:#7c3aed;border-radius:9999px;padding:3px 10px;font-size:11px;font-weight:700;">
+                ⭐ {{ c.loyalty_points }} pts
+              </span>
+            </td>
+            <td style="font-size:12px;color:#9ca3af;">{{ c.last_visit_at.strftime('%d %b %Y') if c.last_visit_at else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding:60px;text-align:center;color:#9ca3af;">
+      <div class="float" style="font-size:48px;margin-bottom:12px;">👥</div>
+      <p style="font-size:16px;font-weight:700;color:#6b7280;">{{ 'No results for "' + search + '"' if search else 'No customers yet' }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- New Customer Modal -->
+<div id="newCustModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:380px;padding:28px;border-radius:20px;">
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:18px;">New Customer</h3>
+    <form method="POST" action="{{ url_for('customers.new_customer') }}" style="display:flex;flex-direction:column;gap:12px;">
+      <div><label class="form-label">Phone *</label><input class="form-input" name="phone" required placeholder="98765 43210"/></div>
+      <div><label class="form-label">Name</label><input class="form-input" name="name" placeholder="Customer name"/></div>
+      <div><label class="form-label">Email</label><input class="form-input" type="email" name="email" placeholder="email@example.com"/></div>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" onclick="document.getElementById('newCustModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Add Customer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

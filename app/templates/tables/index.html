@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Tables{% endblock %}
+{% block content %}
+<!-- Top bar -->
+<div style="background:white;border-bottom:1px solid #f3f4f6;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;">
+  <h1 style="font-size:17px;font-weight:800;color:#111827;">🪑 Table View</h1>
+  <div style="display:flex;gap:8px;">
+    <button onclick="document.getElementById('newSectionModal').style.display='flex'" class="btn btn-outline" style="font-size:12px;padding:7px 14px;">+ Section</button>
+    <button onclick="document.getElementById('newTableModal').style.display='flex'" class="btn btn-primary" style="font-size:12px;padding:7px 14px;">+ Table</button>
+  </div>
+</div>
+
+<!-- Legend -->
+<div style="background:#f9fafb;border-bottom:1px solid #f3f4f6;padding:8px 20px;display:flex;flex-wrap:wrap;gap:16px;">
+  {% for cls, label in [('table-free','Blank'),('table-occupied','Running'),('table-billed','Paid'),('table-reserved','Reserved'),('table-cleaning','Cleaning')] %}
+  <span style="display:flex;align-items:center;gap:6px;font-size:11px;color:#6b7280;">
+    <span class="table-tile {{ cls }}" style="width:16px;height:14px;border-radius:3px;display:inline-block;"></span>
+    {{ label }}
+  </span>
+  {% endfor %}
+</div>
+
+<!-- Sections + tables -->
+<div style="padding:24px;">
+  {% if sections %}
+    {% for sec in sections %}
+    <div style="margin-bottom:32px;">
+      <h2 style="font-size:14px;font-weight:800;color:#374151;margin-bottom:12px;">{{ sec.name }}</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        {% for t in sec.tables %}
+        <div class="table-tile table-{{ t.status.value.lower() }}" style="border:2px solid;">
+          <span>{{ t.name }}</span>
+          <form method="POST" action="{{ url_for('tables.update_status', table_id=t.id) }}" style="margin-top:4px;">
+            <select name="status" onchange="this.form.submit()" style="font-size:10px;border:none;background:transparent;cursor:pointer;width:80px;text-align:center;">
+              {% for s in statuses %}
+              <option value="{{ s }}" {{ 'selected' if t.status.value == s }}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </form>
+          <span style="font-size:10px;color:inherit;opacity:0.6;">{{ t.capacity }} seats</span>
+        </div>
+        {% endfor %}
+        {% if sec.tables.count() == 0 %}
+        <p style="color:#9ca3af;font-size:13px;padding:20px 0;">No tables in this section.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div style="text-align:center;padding:80px;color:#9ca3af;">
+    <div class="float" style="font-size:52px;margin-bottom:16px;">🪑</div>
+    <p style="font-size:16px;font-weight:700;color:#6b7280;">No sections yet</p>
+    <p style="font-size:13px;margin-top:6px;">Create a section (Indoor, Outdoor, Rooftop…) to add tables</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- New Section Modal -->
+<div id="newSectionModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:360px;padding:24px;border-radius:20px;">
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:16px;">New Section</h3>
+    <form method="POST" action="{{ url_for('tables.new_section') }}">
+      <label class="form-label">Name</label>
+      <input class="form-input" name="name" placeholder="Indoor, Outdoor, Rooftop…" required style="margin-bottom:16px;"/>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="document.getElementById('newSectionModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- New Table Modal -->
+<div id="newTableModal" style="display:none;position:fixed;inset:0;z-index:100;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);">
+  <div class="glass-card" style="width:100%;max-width:360px;padding:24px;border-radius:20px;">
+    <h3 style="font-size:17px;font-weight:800;margin-bottom:16px;">New Table</h3>
+    <form method="POST" action="{{ url_for('tables.new_table') }}">
+      <label class="form-label">Section</label>
+      <select name="section_id" class="form-input" style="margin-bottom:12px;" required>
+        {% for sec in sections %}<option value="{{ sec.id }}">{{ sec.name }}</option>{% endfor %}
+      </select>
+      <label class="form-label">Table name</label>
+      <input class="form-input" name="name" placeholder="T1, Table 1…" required style="margin-bottom:12px;"/>
+      <label class="form-label">Capacity</label>
+      <input class="form-input" type="number" name="capacity" value="4" min="1" max="40" style="margin-bottom:16px;"/>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="document.getElementById('newTableModal').style.display='none'" class="btn btn-outline" style="flex:1;justify-content:center;">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;justify-content:center;">Add Table</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

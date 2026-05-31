@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — Restaurant CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body style="margin:0;font-family:'Inter',sans-serif;">
+
+<div style="min-height:100vh;display:flex;position:relative;overflow:hidden;">
+
+  <!-- Background food photo -->
+  <div style="position:absolute;inset:0;background-image:url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1920&q=90');background-size:cover;background-position:center;"></div>
+  <!-- Overlay -->
+  <div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(15,12,41,0.92),rgba(48,43,99,0.85),rgba(36,36,62,0.88));"></div>
+
+  <!-- Floating food emojis -->
+  {% for emoji, top, left, size, delay in [
+    ('🍕','8%','6%','2.8rem',0),('🍜','15%','82%','2.2rem',1),
+    ('🥗','55%','5%','2rem',2),('🍣','70%','88%','2.4rem',0.5),
+    ('🍔','85%','12%','2rem',1.5),('☕','40%','91%','1.8rem',3),
+    ('🥩','28%','3%','2rem',2.5),('🍰','78%','75%','2.2rem',1.2)
+  ] %}
+  <div style="position:absolute;top:{{top}};left:{{left}};font-size:{{size}};opacity:0.7;animation:float {{5+delay}}s ease-in-out {{delay}}s infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.3));">{{emoji}}</div>
+  {% endfor %}
+
+  <!-- Left branding panel -->
+  <div style="position:relative;z-index:10;display:none;flex-direction:column;justify-content:space-between;padding:48px;width:50%;" class="lg-flex">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:22px;">🍽️</div>
+      <div>
+        <p style="font-size:17px;font-weight:800;color:white;line-height:1;">Restaurant</p>
+        <p style="font-size:10px;font-weight:700;letter-spacing:0.2em;color:#fda54a;text-transform:uppercase;">CRM & POS</p>
+      </div>
+    </div>
+
+    <div>
+      <h1 style="font-size:52px;font-weight:900;color:white;line-height:1.1;">
+        Run your restaurant<br/>
+        <span style="background:linear-gradient(135deg,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">smarter.</span>
+      </h1>
+      <p style="margin-top:16px;font-size:17px;color:rgba(255,255,255,0.55);line-height:1.6;max-width:380px;">
+        Orders, tables, billing, inventory and CRM — all in one beautiful platform built with Python.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:24px;">
+        {% for feat in ['⚡ Live Orders','📊 Analytics','💳 Billing','🛒 POS','👥 CRM','🎯 Leads'] %}
+        <span style="border-radius:9999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);padding:6px 14px;font-size:12px;font-weight:600;color:white;">{{feat}}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <p style="font-size:13px;color:rgba(255,255,255,0.25);font-style:italic;">"The best restaurants run on the best systems."</p>
+  </div>
+
+  <!-- Right login card -->
+  <div style="position:relative;z-index:10;display:flex;align-items:center;justify-content:center;width:100%;padding:24px;">
+    <div class="glass-card" style="width:100%;max-width:420px;padding:32px;border-radius:24px;">
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      {% for cat, msg in messages %}
+      <div class="flash flash-{{cat}}" style="margin-bottom:16px;">{{msg}}</div>
+      {% endfor %}
+      {% endif %}
+      {% endwith %}
+
+      <div style="margin-bottom:28px;">
+        <h2 style="font-size:28px;font-weight:900;color:#111827;">Welcome back 👋</h2>
+        <p style="margin-top:6px;font-size:14px;color:#6b7280;">Sign in to manage your restaurant</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
+        <div style="margin-bottom:16px;">
+          <label class="form-label">Email address</label>
+          <input class="form-input" type="email" name="email" value="" required autocomplete="email" placeholder="you@restaurant.com"/>
+        </div>
+        <div style="margin-bottom:20px;">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" name="password" value="" required autocomplete="current-password" placeholder="••••••••"/>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;">
+          Sign in to dashboard →
+        </button>
+      </form>
+
+      <!-- Demo login -->
+      <div style="margin-top:16px;">
+        <a href="{{ url_for('auth.demo_login') }}"
+           style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border-radius:14px;font-size:13px;font-weight:800;text-decoration:none;color:#1d4ed8;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #bfdbfe;transition:all 0.2s;"
+           onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 20px rgba(59,130,246,0.2)'"
+           onmouseout="this.style.transform='';this.style.boxShadow=''">
+          <span style="font-size:20px;">🎮</span>
+          <div style="text-align:left;">
+            <div>Try Demo — instant access</div>
+            <div style="font-size:11px;font-weight:500;color:#60a5fa;">Pre-loaded with Spice Garden restaurant data</div>
+          </div>
+          <span style="margin-left:auto;font-size:16px;">→</span>
+        </a>
+      </div>
+
+      <div style="margin:16px 0;display:flex;align-items:center;gap:12px;">
+        <div style="flex:1;height:1px;background:#e5e7eb;"></div>
+        <span style="font-size:12px;color:#9ca3af;">or</span>
+        <div style="flex:1;height:1px;background:#e5e7eb;"></div>
+      </div>
+
+      <a href="{{ url_for('auth.signup') }}" class="btn btn-outline" style="width:100%;justify-content:center;padding:12px;">
+        Create a restaurant account
+      </a>
+    </div>
+  </div>
+</div>
+
+<style>
+@media (min-width:1024px) { .lg-flex { display:flex !important; } }
+@keyframes float {
+  0%,100% { transform:translateY(0) rotate(0deg); }
+  33%      { transform:translateY(-12px) rotate(3deg); }
+  66%      { transform:translateY(-6px) rotate(-2deg); }
+}
+</style>
+</body>
+</html>

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="hero-gradient page-hero">
+  <div style="position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+    <div>
+      <h1 style="font-size:26px;font-weight:900;color:white;">📋 Orders</h1>
+      <p style="font-size:13px;color:rgba(255,255,255,0.5);">All orders, active and historical</p>
+    </div>
+    <a href="{{ url_for('pos.index') }}" class="btn btn-primary">+ New Order</a>
+  </div>
+</div>
+<div class="page">
+  <!-- Filters -->
+  <form method="GET" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+    <div style="display:flex;gap:4px;background:#f3f4f6;border-radius:10px;padding:4px;">
+      {% for s in statuses %}
+      <button type="submit" name="status" value="{{ s }}"
+        style="padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;border:none;cursor:pointer;transition:all 0.15s;{{ 'background:white;color:#111827;box-shadow:0 1px 4px rgba(0,0,0,0.1);' if status == s else 'background:none;color:#6b7280;' }}">
+        {{ s }}
+      </button>
+      {% endfor %}
+    </div>
+    <div style="display:flex;gap:4px;background:#f3f4f6;border-radius:10px;padding:4px;">
+      {% for t in types %}
+      <button type="submit" name="type" value="{{ t }}"
+        style="padding:6px 14px;border-radius:8px;font-size:12px;font-weight:700;border:none;cursor:pointer;transition:all 0.15s;{{ 'background:white;color:#111827;box-shadow:0 1px 4px rgba(0,0,0,0.1);' if otype == t else 'background:none;color:#6b7280;' }}">
+        {{ t.replace('_','-') }}
+      </button>
+      {% endfor %}
+    </div>
+  </form>
+
+  <div class="glass-card" style="overflow:hidden;padding:0;">
+    {% if orders %}
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Order</th><th>Type</th><th>Table / Customer</th><th>Items</th>
+            <th style="text-align:right;">Total</th><th>Status</th><th>Created</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          {% set mins = ((now - o.created_at).total_seconds() / 60)|int %}
+          <tr>
+            <td style="font-weight:800;color:#111827;">#{{ o.order_number }}</td>
+            <td><span class="badge badge-blue">{{ o.type.value.replace('_','-') }}</span></td>
+            <td style="color:#6b7280;font-size:13px;">
+              {% if o.table %}Table {{ o.table.name }}{% elif o.customer %}{{ o.customer.name or o.customer.phone }}{% else %}—{% endif %}
+            </td>
+            <td style="text-align:center;">{{ o.items.count() }}</td>
+            <td style="text-align:right;font-weight:800;">₹{{ '{:,.0f}'.format(o.total) }}</td>
+            <td>
+              {% if o.status.value == 'COMPLETED' %}<span class="badge badge-green">✓ Done</span>
+              {% elif o.status.value == 'CANCELLED' %}<span class="badge badge-red">✕ Cancelled</span>
+              {% elif o.status.value == 'DRAFT' %}<span class="badge badge-gray">Draft</span>
+              {% else %}<span class="badge badge-amber">{{ o.status.value }}</span>{% endif %}
+            </td>
+            <td style="font-size:12px;color:#9ca3af;">
+              {% if mins < 60 %}{{ mins }}m ago{% else %}{{ (mins/60)|int }}h ago{% endif %}
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                {% if o.status.value not in ['COMPLETED','CANCELLED'] %}
+                <form method="POST" action="{{ url_for('orders.cancel', order_id=o.id) }}" style="display:inline;" onsubmit="return confirm('Cancel order #{{ o.order_number }}?')">
+                  <button type="submit" class="btn btn-outline" style="padding:4px 10px;font-size:11px;">Cancel</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding:60px;text-align:center;color:#9ca3af;">
+      <div class="float" style="font-size:48px;margin-bottom:12px;">📭</div>
+      <p style="font-size:16px;font-weight:700;color:#6b7280;">No orders found</p>
+      <p style="font-size:13px;margin-top:6px;">Try a different filter or create a new order</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>const now = new Date();</script>{% endblock %}
